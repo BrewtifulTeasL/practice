@@ -1,0 +1,70 @@
+{
+    "products": [
+        {
+            "name": "Шоколад",
+            "price": 50,
+            "available": true,
+            "weight": 100
+        },
+        {
+            "name": "Кофе",
+            "price": 100,
+            "available": false,
+            "weight": 250
+        },
+        {
+            "name": "Чай",
+            "price": 70,
+            "available": true,
+            "weight": 50
+        },
+        {
+            "name": "fdsf",
+            "price": 342,
+            "available": false,
+            "weight": 5345
+        },
+        {
+            "name": "svscv",
+            "price": 45345,
+            "available": false,
+            "weight": 244
+        },
+        {
+            "name": "bdfb",
+            "price": 24,
+            "available": false,
+            "weight": 234234
+        },
+        {
+            "name": "frwef",
+            "price": 45,
+            "available": false,
+            "weight": 435
+        },
+        {
+            "name": "fj",
+            "price": 45,
+            "available": true,
+            "weight": 245
+        },
+        {
+            "name": "fdsf",
+            "price": 24,
+            "available": true,
+            "weight": 425
+        },
+        {
+            "name": "True",
+            "price": 345,
+            "available": false,
+            "weight": 45
+        },
+        {
+            "name": "ооо",
+            "price": 777,
+            "available": true,
+            "weight": 999
+        }
+    ]
+}
