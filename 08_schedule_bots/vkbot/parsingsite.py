@@ -118,15 +118,15 @@ class WebsiteParser:
                 results[i] = result
               else:
                 if result != results[i] and result != "нет":
-                  # разбиваем существующую и новую строки на части
+                  # разбивка существующей и новой строки на части
                   existing_parts = results[i].split(' - ')
                   new_parts = result.split(' - ')
                   if len(info) < 4:
-                    # сравнивание части и объединяе только уникальных
+                    # сравниваем части и объединяем только уникальные
                     merged_parts = [existing_parts[j] if existing_parts[j] == new_parts[j] else existing_parts[j] + ' ⇄  ' + new_parts[j] for j in range(len(existing_parts))]
                     results[i] = '\n👩‍🏫 '.join(merged_parts)
                   elif len(info) < 5:
-                    # сравнивание части и объединяе только уникальных
+                    # сравниваем части и объединяем только уникальные
                     merged_parts = [existing_parts[j] if existing_parts[j] == new_parts[j] else existing_parts[j] + ' ⇄  ' + new_parts[j] for j in range(len(existing_parts))]
                     results[i] = ' '.join(merged_parts)
     if not results:

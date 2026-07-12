@@ -5,7 +5,8 @@ import pytz
 import requests
 from requests.exceptions import RequestException
 import random
-import time
+import base64
+import io
 import datetime
 from babel.dates import format_date
 import re
@@ -16,6 +17,7 @@ import g4f
 import sys
 # парсинг
 from parsingsite import WebsiteParser
+from kand_ai import Text2ImageAPI
 
 import apibota
 
@@ -61,6 +63,7 @@ async def command(message: Message):
   keyboard.add(Text("Вопрос - Ответ", payload={"cmd": "question_answer"}), color = KeyboardButtonColor.PRIMARY)
   keyboard.row()
   keyboard.add(Text("ChatGPT", payload={"cmd": "startgpt"}), color = KeyboardButtonColor.PRIMARY)
+  keyboard.add(Text("ImageAI", payload={"cmd": "imageai"}), color = KeyboardButtonColor.PRIMARY)
   # photo = await photo_uploader.upload("logo.png")
   if message == "keyboard":
     return keyboard
@@ -186,7 +189,7 @@ async def daytime():
 #   end_time = datetime.time(22, 30)
 #   while response.status_code != 200 and response1.status_code != 200:
 #     now = datetime.datetime.now().time()
-#     # проверка, если текущее время находится в заданном диапазоне
+#     # проверяем, если текущее время находится в заданном диапазоне
 #     if start_time <= now <= end_time:
 #       await asyncio.sleep(1200)
 #     else:
@@ -194,7 +197,7 @@ async def daytime():
 #   else:
 #     try:
 #       if response.status_code == 200 and response1.status_code == 200 and proverka == 0:
-#         # пльзователи, у которых есть group
+#         # пользователи, у которых есть group
 #         users_group = User.select().where((User.notifications == True) & (User.user_group != ''))
 #         teacher_group = User.select().where((User.notifications_teacher == True) & (User.teacher_group != ''))
 #         tasks = [send_notification(user, "group") for user in users_group]
@@ -365,7 +368,7 @@ async def main():
 #       await bot.api.messages.send(user_id=176398532, message=f"Лог-ошибка:{e}", random_id=random.getrandbits(64))
 #       await asyncio.sleep(10)
 
-# async def main():
+  # async def main():
 #   try:
 #     now = datetime.datetime.now()
 #     check = 0
@@ -418,9 +421,87 @@ async def zvon(message: Message):
   "\n 5 пара 🕓 16:05-17:35"
   "\n 6 пара 🕟 17:40-19:10 ")
 
+class kand(BaseStateGroup):
+  xtxt = 0
+  stop = 1
+  
+@bot.on.message(payload={"cmd": "imageai"})
+@bot.on.message(lev='ImageAI')
+async def imageai(message: Message):
+  state = await bot.state_dispenser.get(message.peer_id)
+  if state is not None:
+    return await message.answer("Подождите идёт генерация..")
+  keykand = Keyboard(inline=True)
+  keykand.add(Text("➤ Отмена", payload={"cmd": "helpimage"}), color=KeyboardButtonColor.POSITIVE)
+  loading = await bot.api.messages.send(peer_id=message.peer_id, message="Введите запрос..\n\nГенерация изображений с помощью нейросети.", keyboard=keykand, random_id=random.randint(1, sys.maxsize))
+  await bot.state_dispenser.set(message.peer_id, kand.xtxt, loading=loading)
+  return loading
+    
+@bot.on.message(payload={"cmd": "helpimage"})
+async def imageai(message: Message):
+  loading = message.state_peer.payload.get("loading")
+  state = await bot.state_dispenser.get(message.peer_id)
+  if state is not None:
+    try:
+      await bot.api.messages.delete(peer_id=message.peer_id, message_ids=loading, delete_for_all=True)
+      # await bot.api.messages.delete(message_ids=[message.id])
+      commandkeyboard = await command("keyboard")
+    except:
+      pass
+    await bot.state_dispenser.delete(message.peer_id)
+    return await message.answer("Выберите раздел, нажав на кнопку:"
+    "\n Возникли вопросы, нашли баг или ошибку у бота: &#8288;vk.com/fridenlegit\n Бот в телеграмме: &#8288;t.me/spbtk_bot", keyboard=commandkeyboard)  
+    
+@bot.on.message(state=kand.xtxt)
+async def imagetext(message: Message):
+  await bot.state_dispenser.set(message.peer_id, kand.stop)
+  try:
+    loading = message.state_peer.payload.get("loading")
+    await bot.api.messages.delete(peer_id=message.peer_id, message_ids=loading, delete_for_all=True)
+    # await bot.api.messages.edit(peer_id=message.peer_id, message="Запрос выполняется..", message_id=loading)
+  except:
+    pass
+  await message.reply("Подготавливаем изображение, это не займёт много времени.")
+  api = Text2ImageAPI('https://api-key.fusionbrain.ai/',apibota.apikand1, apibota.apikand2)
+  model_id = await api.get_model()
+  uuid = await api.generate(message.text, model_id)
+  images = await api.check_generation(uuid)
+  commandkeyboard = await command("keyboard")
+  if images is not None and 'images' in images and len(images['images']) > 0:
+    if images['images'][0] is not None:
+      if images['censored'] == True:
+        await message.reply("Запрос не соответствует правилам работы с инструментом.", keyboard=commandkeyboard)
+        return await bot.state_dispenser.delete(message.peer_id)
+      image_data = base64.b64decode(images['images'][0])
+      image_io = io.BytesIO(image_data)
+      photo = await photo_uploader.upload(image_io)
+      
+      # await bot.send_message(peer_id=message.peer_id, message="Ваше изображение:", attachment=photo)
+      await message.reply(message="Ваше изображение:", attachment=photo)
+      # await message.reply_document(
+      #   document=BufferedInputFile(
+      #     file=image_io.getvalue(),
+      #     filename="image.png"
+      #   ), reply_markup=reply.start
+      # )
+    else:
+      await message.reply("Произошла ошибка при генерации..", keyboard=commandkeyboard)
+  return await bot.state_dispenser.delete(message.peer_id)
+  
+@bot.on.message(state=kand.stop)
+async def imagestop(message: Message):
+  await bot.api.messages.send(peer_id=message.peer_id, message="Подождите идёт генерация..", random_id=random.randint(1, sys.maxsize))
+  
+class gpt3_5(BaseStateGroup):
+  stop = 0
+  
 @bot.on.message(text=["? <text>", "?<text>"])
 async def chatgpt(message: Message, text: str):
+  state = await bot.state_dispenser.get(message.peer_id)
+  if state is not None:
+    return await message.answer("Подождите когда ChatGPT ответит.")
   message_id = await bot.api.messages.send(peer_id=str(message.peer_id), message="ChatGPT думает..", random_id=random.randint(1, sys.maxsize))
+  await bot.state_dispenser.set(message.peer_id, gpt3_5.stop)
   await run_provider(text, message, message_id)
 
 async def run_provider(text, message, message_id):
@@ -457,6 +538,7 @@ async def run_provider(text, message, message_id):
     #     await message.answer("Ответ не получен. Попробуйте позже..")
   except Exception as e:
     await message.answer("Ошибка, ChatGPT временно или больше не работает.\nПопробуйте повторить запрос позже..")
+  await bot.state_dispenser.delete(message.peer_id)
 
 @bot.on.message(payload={"cmd": "rasp"})
 @bot.on.message(text=["!р", "!расп", "!расписание"])
