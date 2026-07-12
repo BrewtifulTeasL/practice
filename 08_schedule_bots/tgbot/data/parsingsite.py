@@ -118,7 +118,7 @@ class WebsiteParser:
                 results[i] = result
               else:
                 if result != results[i] and result != "нет":
-                  # разбиваем существующую и новую строки на части
+                  # разбивка существующей и новой строки на части
                   existing_parts = results[i].split(' - ')
                   new_parts = result.split(' - ')
                   if len(info) < 4:
