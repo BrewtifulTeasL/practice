@@ -11,5 +11,9 @@
 5. `05_database_desktop_practice` - маленькая игра на Tkinter с API и SQLite.
 6. `06_document_and_script_practice` - скрипт и документ с практики.
 7. `07_image_processing_homework` - домашка по обработке изображений.
+8. `08_schedule_bots` - Telegram- и VK-боты с расписанием для учебного заведения.
+9. `09_avito_car_bot` - Telegram-бот для поиска автомобилей на Avito.
 
 В проекте с API ключ не лежит в коде. Если запускать `05_database_desktop_practice`, его нужно передать через `OPENROUTER_API_KEY`.
+
+Для запуска ботов также нужны свои токены в переменных окружения.
